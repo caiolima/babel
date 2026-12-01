@@ -16,7 +16,6 @@ import type {
 import type {
   InvalidOriginalMapping,
   OriginalMapping,
-  OriginalMappingPiece,
   SourceMapInput,
 } from "@jridgewell/trace-mapping";
 import {
@@ -344,8 +343,7 @@ export default class SourceMap {
     });
 
     // Nothing covers the range's start, so end whatever mapping came before it.
-    const first = pieces[0];
-    const firstStart = first && pieceStart(first);
+    const firstStart = pieces[0]?.generated.start;
     if (
       !firstStart ||
       firstStart.line !== genStart.line ||
@@ -355,17 +353,16 @@ export default class SourceMap {
     }
 
     for (const piece of pieces) {
-      const start = pieceStart(piece);
+      const { start } = piece.generated;
       const at = { line: start.line + 1, column: start.column };
       if (piece.sourcesIndex === null) {
         maybeAddMapping(this._map, { generated: at } as MappingInput);
       } else {
-        const from = piece.type === "point" ? piece : piece.start;
         maybeAddMapping(this._map, {
           name: null,
           generated: at,
           source: piece.source,
-          original: { line: from.line + 1, column: from.column },
+          original: { line: piece.start.line + 1, column: piece.start.column },
           isRange: piece.type === "range",
         } as MappingInput);
       }
@@ -399,8 +396,4 @@ export default class SourceMap {
       generatedColumnDelta === originalColumnDelta
     );
   }
-}
-
-function pieceStart(piece: OriginalMappingPiece) {
-  return piece.type === "point" ? piece.generated : piece.generated.start;
 }
